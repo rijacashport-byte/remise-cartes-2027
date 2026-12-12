@@ -118,6 +118,8 @@
       <button id="btn-nom" class="secondaire">Chercher</button>
     </div>
     <div id="resultats-nom" class="resultats"></div>
+    <div class="petit" id="info-liste" style="margin-top:10px"></div>
+    <button id="btn-actualiser" class="secondaire" style="margin-top:6px">Actualiser la liste</button>
   </section>
 
   <!-- Résultat -->
@@ -166,7 +168,9 @@
     $('reglages').classList.add('cache');
     afficherMessage('ok', 'Réglages enregistrés.');
     majCompteur();
+    actualiserListe();
   });
+
 
   // ---- Affichage ----
   function afficherMessage(type, texte) {
@@ -248,29 +252,74 @@
     }
   }
 
+  // ---- Liste locale (recherche instantanée) ----
+  const CLE_LISTE = 'remise-cartes-2027-liste';
+  function lireListe() {
+    try { return JSON.parse(localStorage.getItem(CLE_LISTE) || 'null'); } catch (e) { return null; }
+  }
+  function ecrireListe(l) {
+    try { localStorage.setItem(CLE_LISTE, JSON.stringify(l)); } catch (e) { /* on continue sans cache */ }
+  }
+  function normaliser(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  }
+  function majAffichageListe() {
+    const l = lireListe();
+    $('info-liste').textContent = l && l.date
+      ? 'Liste en mémoire sur ce téléphone (mise à jour à ' + l.date + ', ' + l.cartes.length + ' cartes).'
+      : 'Liste non téléchargée : appuie sur Actualiser liste.';
+  }
+  async function actualiserListe() {
+    if (!reglages.url || !reglages.jeton) return false;
+    try {
+      const r = await appeler({ action: 'liste' });
+      if (!r.ok || !Array.isArray(r.cartes)) return false;
+      const date = new Date().toLocaleString('fr-FR', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+      ecrireListe({ date: date, cartes: r.cartes });
+      majAffichageListe();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function chercherLocal(terme) {
+    const l = lireListe();
+    const mots = normaliser(terme).split(/\s+/).filter(m => m.length > 0);
+    return l.cartes.filter(c => {
+      const complet = normaliser(c.nom + ' ' + c.prenoms);
+      return mots.every(m => complet.indexOf(m) >= 0);
+    }).slice(0, 30);
+  }
+
   async function chercherNom() {
     const terme = $('nom').value.trim();
     const zone = $('resultats-nom');
     zone.innerHTML = '';
     if (!terme) return;
+    if (!reglages.url || !reglages.jeton) {
+      $('reglages').classList.remove('cache');
+      afficherMessage('attn', 'Enregistre d\'abord l\'adresse et le jeton.');
+      return;
+    }
     try {
-      if (!reglages.url || !reglages.jeton) {
-        $('reglages').classList.remove('cache');
-        afficherMessage('attn', 'Enregistre d\'abord l\'adresse et le jeton.');
-        return;
+      let resultats;
+      if (lireListe() && lireListe().cartes) {
+        resultats = chercherLocal(terme);
+      } else {
+        const r = await appeler({ action: 'rechercher', terme: terme });
+        if (!r.ok) {
+          afficherMessage('ko', r.erreur === 'jeton' ? 'Jeton refusé.' : 'Recherche impossible.');
+          return;
+        }
+        resultats = r.resultats;
       }
-      const r = await appeler({ action: 'rechercher', terme: terme });
-      if (!r.ok) {
-        afficherMessage('ko', r.erreur === 'jeton' ? 'Jeton refusé.' : 'Recherche impossible.');
-        return;
-      }
-      if (r.resultats.length === 0) {
+      if (resultats.length === 0) {
         zone.textContent = 'Aucune carte trouvée pour « ' + terme + ' ».';
         zone.className = 'resultats petit';
         return;
       }
       zone.className = 'resultats';
-      r.resultats.forEach(m => {
+      resultats.forEach(m => {
         const b = document.createElement('button');
         if (m.remise) b.classList.add('remise');
         const titre = document.createElement('span');
@@ -299,6 +348,13 @@
         scan: mode
       });
       if (r.ok) {
+        const l = lireListe();
+        if (l && l.cartes) {
+          const c = l.cartes.find(x => x.carte === String(r.carte));
+          if (c) c.remise = true;
+          ecrireListe(l);
+          majAffichageListe();
+        }
         const libelle = { OK: 'scan OK', KO: 'saisie du n°', NOM: 'choisie par nom' }[mode] || mode;
         $('etat-membre').className = 'carte etat';
         afficherMessage('ok', r.nom + ' ' + r.prenoms + ' : carte ' + r.carte + ' marquée remise (' + libelle + ').');
@@ -364,6 +420,12 @@
   $('btn-chercher').addEventListener('click', () => chercher($('saisie').value, 'KO'));
   $('saisie').addEventListener('keydown', e => { if (e.key === 'Enter') chercher($('saisie').value, 'KO'); });
   $('btn-nom').addEventListener('click', chercherNom);
+  majAffichageListe();
+  if (reglages.url && reglages.jeton) actualiserListe();
+  $('btn-actualiser').addEventListener('click', async () => {
+    const ok = await actualiserListe();
+    afficherMessage(ok ? 'ok' : 'ko', ok ? 'Liste actualisée.' : 'Actualisation impossible (réseau ou script).');
+  });
   $('nom').addEventListener('keydown', e => { if (e.key === 'Enter') chercherNom(); });
 })();
 </script>
