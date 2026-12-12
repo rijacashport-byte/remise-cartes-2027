@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remise cartes Anjarako 2027</title>
+<style>
+  :root {
+    --fond: #f6f4ef;
+    --carte: #ffffff;
+    --texte: #1d1d1b;
+    --discret: #6b6a65;
+    --ok: #1e7b3a;
+    --ok-fond: #e3f4e8;
+    --ko: #b3261e;
+    --ko-fond: #fbe4e2;
+    --attn: #8a5a00;
+    --attn-fond: #fff3d6;
+    --bouton: #2b4a7a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fond: #15151a; --carte: #22222a; --texte: #f1f1f4; --discret: #a6a6b0;
+      --ok: #7fdc9a; --ok-fond: #1f3a29; --ko: #ff9a92; --ko-fond: #3f2020;
+      --attn: #ffd27a; --attn-fond: #3a2f14; --bouton: #5b82c4;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fond: #15151a; --carte: #22222a; --texte: #f1f1f4; --discret: #a6a6b0;
+    --ok: #7fdc9a; --ok-fond: #1f3a29; --ko: #ff9a92; --ko-fond: #3f2020;
+    --attn: #ffd27a; --attn-fond: #3a2f14; --bouton: #5b82c4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 16px; line-height: 1.4;
+  }
+  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 1.25rem; margin: 4px 0 0; }
+  .carte {
+    background: var(--carte); border-radius: 14px; padding: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  label { display: block; font-size: .9rem; color: var(--discret); margin-bottom: 4px; }
+  input {
+    width: 100%; font-size: 1.1rem; padding: 12px; border-radius: 10px;
+    border: 1px solid #c9c6bd; background: var(--carte); color: var(--texte);
+  }
+  button {
+    font-size: 1.05rem; padding: 12px 16px; border-radius: 10px; border: 0;
+    background: var(--bouton); color: #fff; cursor: pointer; width: 100%;
+  }
+  button.secondaire { background: transparent; color: var(--bouton); border: 1px solid var(--bouton); }
+  button:disabled { opacity: .5; cursor: default; }
+  .rangee { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #zone-camera { width: 100%; border-radius: 10px; overflow: hidden; }
+  #zone-camera:empty { display: none; }
+  .etat { border-radius: 14px; padding: 16px; font-size: 1.05rem; display: none; }
+  .etat.visible { display: block; }
+  .etat.ok { background: var(--ok-fond); color: var(--ok); }
+  .etat.ko { background: var(--ko-fond); color: var(--ko); }
+  .etat.attn { background: var(--attn-fond); color: var(--attn); }
+  .etat .gros { font-size: 1.4rem; font-weight: 700; }
+  .petit { font-size: .9rem; color: var(--discret); }
+  .compteur { font-size: .95rem; }
+  .cache { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Remise des cartes Anjarako 2027</h1>
+
+  <!-- Réglages (une seule fois par téléphone) -->
+  <section class="carte" id="reglages">
+    <label for="url">Adresse du script (Apps Script, se termine par /exec)</label>
+    <input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label for="jeton" style="margin-top:10px">Jeton</label>
+    <input id="jeton" type="password" autocomplete="off">
+    <label for="par" style="margin-top:10px">Ton nom (pour la feuille)</label>
+    <input id="par" type="text" maxlength="60" autocomplete="off">
+    <div style="margin-top:12px">
+      <button id="btn-enregistrer-reglages">Enregistrer</button>
+    </div>
+  </section>
+
+  <!-- Scan -->
+  <section class="carte" id="zone-scan">
+    <div class="rangee">
+      <button id="btn-scanner">Scanner la carte</button>
+      <button id="btn-arreter" class="secondaire cache">Arrêter la caméra</button>
+    </div>
+    <div id="zone-camera" style="margin-top:12px"></div>
+
+    <div style="margin-top:14px">
+      <label for="saisie">Ou saisir le n° à la main (si le scan ne marche pas)</label>
+      <div class="rangee">
+        <input id="saisie" type="text" inputmode="numeric" autocomplete="off">
+        <button id="btn-chercher" class="secondaire">Chercher</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Résultat -->
+  <section class="carte etat" id="etat-membre">
+    <div class="petit" id="etat-n"></div>
+    <div class="gros" id="etat-nom"></div>
+    <div id="etat-prenoms"></div>
+    <div id="etat-statut" style="margin-top:10px"></div>
+    <div style="margin-top:12px">
+      <button id="btn-remettre" disabled>Marquer comme remise</button>
+    </div>
+  </section>
+
+  <section class="carte etat" id="etat-message"></section>
+
+  <p class="compteur petit" id="compteur"></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  const CLE = 'remise-cartes-2027';
+  const $ = id => document.getElementById(id);
+
+  // ---- Réglages (localStorage, dans un try/catch) ----
+  function lireReglages() {
+    try { return JSON.parse(localStorage.getItem(CLE) || '{}'); } catch (e) { return {}; }
+  }
+  function ecrireReglages(r) {
+    try { localStorage.setItem(CLE, JSON.stringify(r)); } catch (e) { /* navigation privée : on continue */ }
+  }
+
+  let reglages = lireReglages();
+  $('url').value = reglages.url || '';
+  $('jeton').value = reglages.jeton || '';
+  $('par').value = reglages.par || '';
+  if (reglages.url && reglages.jeton) $('reglages').classList.add('cache');
+
+  $('btn-enregistrer-reglages').addEventListener('click', () => {
+    reglages = { url: $('url').value.trim(), jeton: $('jeton').value.trim(), par: $('par').value.trim() };
+    if (!reglages.url || !reglages.jeton || !reglages.par) {
+      afficherMessage('attn', 'Remplis l\'adresse, le jeton et ton nom.');
+      return;
+    }
+    ecrireReglages(reglages);
+    $('reglages').classList.add('cache');
+    afficherMessage('ok', 'Réglages enregistrés.');
+    majCompteur();
+  });
+
+  // ---- Affichage ----
+  function afficherMessage(type, texte) {
+    const b = $('etat-message');
+    b.className = 'carte etat visible ' + type;
+    b.textContent = texte;
+  }
+  function cacherMessage() { $('etat-message').className = 'carte etat'; }
+
+  let membre = null;   // dernière carte lue
+  let scanOK = false;  // true si la carte a été lue par la caméra
+
+  function afficherMembre(m) {
+    membre = m;
+    const b = $('etat-membre');
+    b.className = 'carte etat visible';
+    $('etat-n').textContent = 'Carte n° ' + m.carte;
+    $('etat-nom').textContent = m.nom;
+    $('etat-prenoms').textContent = m.prenoms;
+    const st = $('etat-statut');
+    const btn = $('btn-remettre');
+    if (m.remise) {
+      b.className = 'carte etat visible ko';
+      st.innerHTML = '';
+      const t = document.createElement('div');
+      t.className = 'gros';
+      t.textContent = 'DÉJÀ REMISE';
+      const d = document.createElement('div');
+      d.textContent = 'le ' + m.dateHeure + (m.par ? ' par ' + m.par : '');
+      st.append(t, d);
+      btn.disabled = true;
+    } else {
+      b.className = 'carte etat visible ok';
+      st.innerHTML = '';
+      const t = document.createElement('div');
+      t.className = 'gros';
+      t.textContent = 'Pas encore remise';
+      st.append(t);
+      btn.disabled = false;
+    }
+  }
+
+  let sessionCount = 0;
+  function majCompteur() {
+    $('compteur').textContent = sessionCount ? sessionCount + ' carte(s) remise(s) depuis l\'ouverture de cette page.' : '';
+  }
+
+  // ---- Appels au script ----
+  async function appeler(params) {
+    if (!reglages.url || !reglages.jeton) throw new Error('reglages');
+    const q = new URLSearchParams({ jeton: reglages.jeton, ...params });
+    const rep = await fetch(reglages.url + '?' + q.toString(), { redirect: 'follow' });
+    if (!rep.ok) throw new Error('reseau');
+    return rep.json();
+  }
+
+  async function chercher(numero, scan) {
+    numero = String(numero || '').trim();
+    if (!numero) return;
+    cacherMessage();
+    try {
+      if (!reglages.url || !reglages.jeton) {
+        $('reglages').classList.remove('cache');
+        afficherMessage('attn', 'Enregistre d\'abord l\'adresse et le jeton.');
+        return;
+      }
+      const r = await appeler({ action: 'chercher', carte: numero });
+      if (!r.ok) {
+        $('etat-membre').className = 'carte etat';
+        membre = null;
+        afficherMessage(r.erreur === 'jeton' ? 'ko' : 'attn',
+          r.erreur === 'jeton' ? 'Jeton refusé.' : 'Carte ' + numero + ' introuvable dans la liste.');
+        return;
+      }
+      scanOK = scan === 'OK';
+      afficherMembre(r);
+    } catch (e) {
+      afficherMessage('ko', 'Pas de connexion au script. Réessaie quand le réseau revient.');
+    }
+  }
+
+  async function remettre() {
+    if (!membre) return;
+    const btn = $('btn-remettre');
+    btn.disabled = true;
+    try {
+      const r = await appeler({
+        action: 'remettre',
+        carte: membre.carte,
+        par: reglages.par,
+        scan: scanOK ? 'OK' : 'KO'
+      });
+      if (r.ok) {
+        $('etat-membre').className = 'carte etat';
+        afficherMessage('ok', r.nom + ' ' + r.prenoms + ' : carte ' + r.carte + ' marquée remise. Test scan : ' + (scanOK ? 'OK' : 'KO (saisie manuelle)'));
+        sessionCount++;
+        majCompteur();
+        $('saisie').value = '';
+        membre = null;
+        btn.disabled = true;
+      } else if (r.erreur === 'deja') {
+        afficherMembre(r);
+        afficherMessage('ko', 'Cette carte a déjà été remise. Rien n\'a été écrit.');
+      } else {
+        afficherMessage('ko', 'Erreur : ' + (r.erreur || 'inconnue'));
+        btn.disabled = false;
+      }
+    } catch (e) {
+      afficherMessage('ko', 'Pas de connexion : la remise n\'est pas enregistrée. Réessaie.');
+      btn.disabled = false;
+    }
+  }
+
+  // ---- Caméra ----
+  let scanner = null;
+  async function demarrer() {
+    if (typeof Html5Qrcode === 'undefined') {
+      afficherMessage('attn', 'Bibliothèque du scan non chargée (vérifie la connexion).');
+      return;
+    }
+    cacherMessage();
+    $('btn-scanner').disabled = true;
+    $('btn-arreter').classList.remove('cache');
+    scanner = new Html5Qrcode('zone-camera');
+    try {
+      await scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 240, height: 240 } },
+        async (texte) => {
+          // Lecture réussie : on coupe la caméra et on cherche la carte.
+          await arreter();
+          chercher(texte, 'OK');
+        },
+        () => { /* images non lues : on ignore */ }
+      );
+    } catch (e) {
+      afficherMessage('ko', 'Caméra indisponible. Vérifie l\'autorisation et l\'adresse en https.');
+      await arreter();
+    }
+  }
+
+  async function arreter() {
+    if (scanner) {
+      try { await scanner.stop(); scanner.clear(); } catch (e) { /* déjà arrêté */ }
+      scanner = null;
+    }
+    $('btn-scanner').disabled = false;
+    $('btn-arreter').classList.add('cache');
+  }
+
+  $('btn-scanner').addEventListener('click', demarrer);
+  $('btn-arreter').addEventListener('click', arreter);
+  $('btn-remettre').addEventListener('click', remettre);
+  $('btn-chercher').addEventListener('click', () => chercher($('saisie').value, 'KO'));
+  $('saisie').addEventListener('keydown', e => { if (e.key === 'Enter') chercher($('saisie').value, 'KO'); });
+})();
+</script>
+</body>
+</html>
