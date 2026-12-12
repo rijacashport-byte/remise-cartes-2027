@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FKMA 45 · Saisie bûches</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2ec;--green:#2d5a0e;--green2:#4a8f1f;--green-bg:#eef6e6;--amber:#b86a00;--amber-bg:#fff3e0;--red:#c0392b;--ok:#2e7d32;--ok-bg:#e8f5e9;--text:#1c1a12;--text2:#5a5646;--text3:#9a9485;--surface:#fff;--border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.18);--r:10px;--r2:14px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:40px;font-size:14px;}
+button,select,input{font-family:inherit;font-size:14px;}
+button{cursor:pointer;}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px;}
+header{background:var(--green);color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:20;}
+.hrow{display:flex;justify-content:space-between;align-items:center;}
+header h1{font-family:'Syne',sans-serif;font-size:17px;}
+header .sub{font-size:11px;opacity:.7;margin-top:2px;}
+.gear{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:8px;padding:6px 10px;}
+nav{display:flex;margin-top:10px;}
+nav button{flex:1;background:none;border:none;color:rgba(255,255,255,.6);padding:9px 2px;font-size:12px;font-weight:600;border-bottom:3px solid transparent;}
+nav button.on{color:#fff;border-bottom-color:#7dc44a;}
+.page{display:none;padding:14px 0;}
+.page.on{display:block;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:12px 14px;margin-bottom:10px;}
+.lbl{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text3);font-weight:600;margin:10px 0 5px;display:block;}
+input[type=text],input[type=tel],input[type=number],input[type=date],input[type=url],input[type=password],select{width:100%;padding:10px 11px;border:1px solid var(--border2);border-radius:var(--r);background:#faf9f5;outline:none;}
+input:focus,select:focus{border-color:var(--green2);background:#fff;}
+.nomlist{display:none;max-height:260px;overflow-y:auto;border:1px solid var(--border2);border-radius:var(--r);margin-top:4px;background:#fff;}
+.nomlist.open{display:block;}
+.nomlist div{padding:10px 12px;border-bottom:.5px solid var(--border);cursor:pointer;}
+.nomlist div:active{background:var(--green-bg);}
+.nomlist .new{color:var(--amber);font-weight:600;}
+.prow{display:grid;grid-template-columns:1fr 36px 34px 36px;align-items:center;gap:8px;margin-bottom:8px;}
+.qb{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border2);background:#fff;font-size:18px;}
+.qb:active{background:var(--green-bg);}
+.qn{text-align:center;font-weight:700;font-size:16px;}
+.btn{width:100%;padding:12px;border:none;border-radius:var(--r);background:var(--green);color:#fff;font-family:'Syne',sans-serif;font-size:15px;font-weight:600;margin-top:12px;display:block;text-align:center;text-decoration:none;}
+.btn:active{background:var(--green2);}
+.btn:disabled{opacity:.5;}
+.btn-s{padding:7px 11px;border-radius:8px;border:1px solid var(--border2);background:#fff;color:var(--text2);font-size:12px;text-decoration:none;display:inline-block;}
+.btn-ok{background:var(--green);color:#fff;border-color:var(--green);}
+.tot{background:var(--green-bg);color:var(--green);border-radius:var(--r);padding:10px 12px;display:flex;justify-content:space-between;margin-top:10px;font-weight:600;}
+.due{background:var(--amber-bg);color:var(--amber);border-radius:var(--r);padding:9px 12px;display:flex;justify-content:space-between;margin-top:10px;font-weight:600;}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+.pn{font-family:'Syne',sans-serif;font-weight:600;}
+.ps{font-size:12px;color:var(--text2);margin-top:2px;}
+.st{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;white-space:nowrap;}
+.seg{display:flex;gap:6px;margin-bottom:4px;}
+.seg button{flex:1;padding:9px 4px;border:1.5px solid var(--border2);border-radius:var(--r);background:#fff;font-size:13px;color:var(--text2);}
+.seg button.on{border-color:var(--green);background:var(--green-bg);color:var(--green);font-weight:600;}
+.st-np{background:#eee;color:var(--text2);}
+.st-pt{background:var(--amber-bg);color:var(--amber);}
+.st-ok{background:var(--ok-bg);color:var(--ok);}
+.st-Impayé{background:#eee;color:var(--text2);}
+.st-Partiel{background:var(--amber-bg);color:var(--amber);}
+.st-Soldé{background:var(--ok-bg);color:var(--ok);}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;}
+.receipt{white-space:pre-wrap;background:#fbfbf7;border:1px dashed var(--border2);border-radius:var(--r);padding:10px;font-size:13px;margin-top:10px;}
+.empty{text-align:center;padding:24px 0;color:var(--text3);}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(14px);background:#1c1a12;color:#fff;padding:10px 18px;border-radius:22px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:50;max-width:90vw;text-align:center;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.panel{display:none;background:#fff;border-bottom:1px solid var(--border);padding:12px 14px;}
+.panel.open{display:block;}
+.busy{font-size:12px;color:var(--text3);margin-top:6px;min-height:16px;}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div><h1>🎄 FKMA 45 · Bûches de Noël</h1><div class="sub">Saisie partagée · feuille Google</div></div>
+    <button class="gear" id="gear" title="Réglages">⚙️</button>
+  </div>
+  <nav>
+    <button class="on" data-p="p-cmd">🛒 Commande</button>
+    <button data-p="p-pay">💳 Versement</button>
+    <button data-p="p-suivi">📋 Suivi</button>
+    <button data-p="p-prep">📦 Préparation</button>
+    <button data-p="p-bilan">💰 Bilan</button>
+  </nav>
+</header>
+
+<div class="panel" id="panel">
+  <span class="lbl">Adresse de l'application (URL du script, finit par /exec)</span>
+  <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec">
+  <span class="lbl">Mot de passe partagé</span>
+  <input type="password" id="cfgSecret">
+  <button class="btn" id="cfgSave">Enregistrer et tester</button>
+  <div class="busy" id="cfgMsg"></div>
+</div>
+
+<div class="card" id="gate" style="display:none;margin:14px;border:2px solid var(--amber);">
+  <span class="lbl" style="color:var(--amber);font-size:12px;">🔐 Tapez le mot de passe pour commencer</span>
+  <input type="password" id="gatePwd" placeholder="Mot de passe">
+  <button class="btn" id="gateBtn">Valider</button>
+  <div class="busy" id="gateMsg"></div>
+</div>
+
+<div class="wrap">
+
+<!-- COMMANDE -->
+<section class="page on" id="p-cmd">
+  <div class="card">
+    <span class="lbl">Nom du membre</span>
+    <input type="text" id="nom" placeholder="Touchez ou tapez un nom…" autocomplete="off">
+    <div class="nomlist" id="nomList"></div>
+    <div id="formExist" class="ps" style="margin-top:6px;"></div>
+
+    <span class="lbl">Quantités</span>
+    <div class="prow"><div><div>Bûche Chocolat</div><div class="ps" id="pxChoco"></div></div><button class="qb" data-k="chocolat" data-d="-1">−</button><span class="qn" id="nChocolat">0</span><button class="qb" data-k="chocolat" data-d="1">+</button></div>
+    <div class="prow"><div><div>Bûche Vanille</div><div class="ps" id="pxVanille"></div></div><button class="qb" data-k="vanille" data-d="-1">−</button><span class="qn" id="nVanille">0</span><button class="qb" data-k="vanille" data-d="1">+</button></div>
+    <div class="prow"><div><div>Marge seule (sans bûche)</div><div class="ps" id="pxMarge"></div></div><button class="qb" data-k="marge" data-d="-1">−</button><span class="qn" id="nMarge">0</span><button class="qb" data-k="marge" data-d="1">+</button></div>
+
+    <span class="lbl">Lieu de remise</span>
+    <select id="lieu"></select>
+    <div class="ps" id="lieuInfo" style="margin-top:4px;"></div>
+    <span class="lbl">WhatsApp du membre (pour lui envoyer la confirmation)</span>
+    <input type="tel" id="tel" placeholder="07 XX XX XX XX">
+    <div class="tot"><span>Total</span><span id="totCmd">0 F</span></div>
+    <button class="btn" id="btnCmd">Enregistrer la commande</button>
+  </div>
+  <div id="afterCmd"></div>
+</section>
+
+<!-- VERSEMENT -->
+<section class="page" id="p-pay">
+  <div class="card">
+    <span class="lbl">Personne</span>
+    <select id="payNom"></select>
+    <div class="due" id="payDue" style="display:none;"><span>Reste à payer</span><span id="payDueVal"></span></div>
+    <span class="lbl">Statut du paiement</span>
+    <div class="seg" id="segMode">
+      <button data-m="paye" class="on">✅ Payé (solde)</button>
+      <button data-m="partiel">🟠 Partiel</button>
+      <button data-m="nonpaye">⏳ Non payé</button>
+    </div>
+    <span class="lbl">Montant (F)</span>
+    <input type="number" id="payMontant" min="0" step="500" placeholder="ex: 5000">
+    <span class="lbl">Date</span>
+    <input type="date" id="payDate">
+    <button class="btn" id="btnPay">Valider le versement</button>
+    <div id="receiptBox"></div>
+  </div>
+  <div class="card">
+    <span class="lbl">Derniers versements (annuler une erreur de saisie)</span>
+    <div id="recentPay"></div>
+  </div>
+</section>
+
+<!-- SUIVI -->
+<section class="page" id="p-suivi">
+  <div class="card" style="padding:10px 14px;">
+    <input type="text" id="filtre" placeholder="Filtrer par nom…">
+  </div>
+  <div id="suiviList"></div>
+</section>
+
+<!-- PRÉPARATION (pour la personne qui prépare les bûches) -->
+<section class="page" id="p-prep">
+  <div class="card">
+    <span class="lbl">Lieu de remise</span>
+    <div class="seg" id="segLieu"></div>
+    <div id="prepBody"></div>
+  </div>
+</section>
+
+<!-- BILAN FINANCIER -->
+<section class="page" id="p-bilan">
+  <div class="card">
+    <div id="bilanBody"></div>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DONNÉES ───────────────────────────────────────────────────────
+const NAMES = ["ACHI Sahoby", "ANDRIAHERINIAINA Omega", "ANDRIAMAMPAHERY Davida", "ANDRIAMAMPAHERY Jeremia", "ANDRIAMANANA Gershom", "ANDRIAMANANTSOA Holy", "ANDRIAMANDROSO Alexia", "ANDRIAMBAHINY Fetra", "ANDRIAMBAHINY Patrick", "ANDRIAMIADANA Mirantsoa", "ANDRIANARY Nivo", "ANDRIANAVALONIRINA Tsanta", "ANDRIANIRINA Sitraka Benjamina", "ANDRIANTAVY Clémence", "ANDRIANTAVY Hary", "ANDRIANTSIFERANA Irina", "ANDRIATAHINA Josoa Roger", "ANDRIHERINIAINA Ny kanto Irintsoa", "ANDRIHERINIAINA Ony", "HARIVELO Hanta", "MAMPAHERY Jordan", "MANAMBITSOA Toavina", "MANAMBITSOA Tovo", "MANAMBITSOA Verohanitra", "MIRADO Solofo' Ny Fitiavana", "ONINJATOVO Felanarinofy", "RABEHERIFARA Fiderana", "RABEHERIFARA Stephane", "RABEONY Sarah Michèle", "RABETALIANA Mahefa", "RABETALIANA Malalasoa", "RABETRANO Josette", "RABETSIMIALONA Ndriana", "RABOSAONA Aina Herilanto Yvon Staël", "RABOSAONA Hansa", "RABOSAONA Tiana", "RAHARISOA Eliane Christella", "RAJAOHERITIANA Sandra", "RAJAONAH Mamy", "RAJAONAH Voahirana", "RAJAONARIFETRA Andriamahandry Tony M.", "RAJAONARIFETRA Patricia", "RAJAONARIFETRA Rivo Mahaleo", "RAKOTO Aina Steve Jean Chrysostome", "RAKOTOARISOA RABENANDRASANA Norohasina Narindra", "RAKOTOARISOA Toky Lalaina", "RAKOTOARISON ANDRIANARY Blaise Nantenaina", "RAKOTOARISON ANDRIANARY Veroniaina Christelle", "RAKOTOARISON Ny Harena", "RAKOTOARIVELO Nirina J.", "RAKOTOARIVONY Andry", "RAKOTOARIVONY Evah", "RAKOTOARIVONY Ny Aina Ando", "RAKOTOMAHEFA Fetra Emilie", "RAKOTOMAHEFA Lewis", "RAKOTOMALALA Faniry", "RAKOTOMANANA Anjara Tolotra", "RAKOTONDRAINIBE Mihamintsoa Hasina", "RAKOTONDRASOA Nambinintsoa", "RAKOTONDRATOVO Thierry", "RAKOTONDRAVONY Riantsoa Judicael", "RAKOTONDRAZAFY ANDRIATAHINA Volatiana", "RAKOTONDRAZAKA Hajavola", "RAKOTONIAINA", "RAKOTONIAINA Ando", "RAKOTONIAINA Géroline", "RAKOTONIAINA Sarohy", "RAKOTONIHANJA Andriamitantsoa Michaël", "RAKOTONIRAINY Manovosoa", "RAKOTONIRAINY Michelle", "RAKOTOSON Nathalie Lolona", "RAKOTOSON Rado", "RAKOTOSON RANOELISON Nathalie", "RAKOTOSON Rija", "RAMAROMANANA Clara", "RAMAROMANANA Herizo", "RAMBOATIANA Aina", "RAMINOARISOA Sahondranirina Jeanine", "RANARIJAONA Josea", "RANARIJAONA Marc", "RANARIJAONA Tefy", "RANDRIAMANANTSOA Faly", "RANDRIANAIVO Cathy", "RANDRIANAIVO Harilalao", "RANDRIANAIVO Harimboahangy", "RANDRIANAIVO Harinirina", "RANDRIANAIVO Laetitia", "RANDRIANAIVO Zo", "RANDRIANTSOA Lova", "RANDRIARIMANANA Faramalala Marc", "RANDRIARIMANANA Marc", "RANDRIASY Andrianina", "RASOANAIVO Fara", "RATOARIJAONA Hary Ny Aina", "RATOARIJAONA Irina", "RATOARIJAONA Mahery", "RATOARIJAONA Mihary", "RATOARIJAONA Njato", "RATOARIJAONA Tahina", "RATOARIJAONA Vololona", "RATOVO Jean Samuel", "RATSIMANDRESY Mirana", "RATSIMANOHATRA Hanitra", "RAVELOARISOA Safidy", "RAZAFIMAHATRATRA Mamy Rijason", "RAZAFIMAHATRATRA Nomenjanahary Mirana", "RAZAFIMANANTSOA Mamy", "RAZAFIMANANTSOA Tahianjanahary", "RAZAFIMANDIMBY A. Tsiory", "RAZAFINDRANASINA Sarah", "RAZAFINDRANASINA Tahiana", "RAZAFINDRATSITO Mitterand Gatien", "RAZAKAHARIVONY Lucia", "SOMANO Nazma", "SOMANO Patrick", "ZAFINDRAIBE Cédric"];
+const PRODUITS = ['chocolat','vanille','marge'];
+// Adresse du script (non secrète : sans le mot de passe, elle ne permet rien)
+const URL_PAR_DEFAUT = 'https://script.google.com/macros/s/AKfycbz7EL8uKYY4lBbdvUe9_n8LUqP77dujaMOwZ7A-HTwbzFS9-C30GB_6vxS4r_HXPOiV/exec';
+let CFG = {};
+try { CFG = JSON.parse(localStorage.getItem('fkma_buche_cfg') || '{}'); } catch(e) {}
+// On n'accepte que l'adresse du script Google (une valeur enregistrée par erreur est remplacée)
+if(!/^https:\/\/script\.google\.com\//.test(CFG.url || '')) CFG.url = URL_PAR_DEFAUT;
+let DATA = { produits: [], lieux: [], commandes: [], versements: [] };
+let Q = { chocolat: 0, vanille: 0, marge: 0 };
+const OUT = {}; let outN = 0;
+
+// ── UTILITAIRES ───────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); }
+function num(n){ return Number(String(n == null ? '' : n).replace(/[^\d.-]/g,'')) || 0; }
+function F(n){ return Math.round(num(n)).toLocaleString('fr-FR') + ' F'; }
+function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2800); }
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('📋 Copié')).catch(()=>fallbackCopy(txt));
+  } else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('📋 Copié'); }catch(e){ toast('⚠️ Copie impossible'); } ta.remove();
+}
+function prixOf(k){
+  const motif = {chocolat:'choco', vanille:'vanil', marge:'marge'}[k];
+  const p = DATA.produits.find(x => norm(x.nom).includes(motif));
+  return p ? num(p.prix) : 0;
+}
+function pieces(c){
+  const noms = {chocolat:'Chocolat', vanille:'Vanille', marge:'Marge seule'};
+  return PRODUITS.filter(k => num(c[k]) > 0).map(k => noms[k] + ' ×' + num(c[k])).join(' · ');
+}
+function dateLieu(nom){ const l = DATA.lieux.find(x => x.nom === nom); return l ? l.date : ''; }
+function linkOf(c){ return c && c.token && CFG.url ? CFG.url + '?p=' + c.token : ''; }
+function waUrl(phone, txt){
+  let s = String(phone || '').replace(/\D/g,'');
+  if(s.length === 9) s = '0' + s;
+  return s ? 'https://wa.me/225' + s + '?text=' + encodeURIComponent(txt) : '';
+}
+// Bloc « envoyer » : lien WhatsApp pré-rempli (si téléphone) + copie
+function sendBox(txt, phone){
+  const k = 'm' + (++outN); OUT[k] = txt;
+  const url = waUrl(phone, txt);
+  return '<button class="btn btn-ok" style="margin-top:0" data-copy="' + k + '">📋 Copier le message</button>' +
+    (url ? '<a class="ps" style="display:block;margin-top:6px;" target="_blank" rel="noopener" href="' + url + '">ou ouvrir la conversation WhatsApp</a>' : '');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if(b) copyText(OUT[b.dataset.copy]); });
+
+// Messages destinés aux membres
+function msgConfirm(c){
+  return 'Bonjour ' + c.nom + ',\nVotre commande de bûche(s) de Noël FKMA 45 est enregistrée : ' + pieces(c) +
+    '.\nTotal : ' + F(c.total) + (c.lieu === 'Aucun' ? '' : '\n📍 Remise : ' + c.lieu + ' le ' + dateLieu(c.lieu)) +
+    '\n\nVotre reçu et votre suivi en ligne : ' + linkOf(c) + '\nMerci et joyeux Noël 🎄';
+}
+function msgRappel(c){
+  return 'Bonjour ' + c.nom + ',\nIl reste *' + F(c.reste) + '* à régler pour votre commande (' + pieces(c) + ').\n' +
+    'Votre suivi : ' + linkOf(c) + '\nMerci d\'avance 🙏';
+}
+
+// ── API (script Google) ───────────────────────────────────────────
+async function api(action, payload){
+  if(!CFG.url || !CFG.secret) throw new Error('Réglages manquants (⚙️)');
+  const r = await fetch(CFG.url, { method:'POST', body: JSON.stringify(Object.assign({ secret: CFG.secret, action }, payload || {})) });
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error || 'Erreur');
+  return j;
+}
+// Complète le téléphone des commandes à partir de l'onglet Téléphones
+function applyPhones(){
+  const tel = DATA.telephones || [];
+  DATA.commandes.forEach(c => {
+    if(!c.telephone){
+      const t = tel.find(x => norm(x.nom) === norm(c.nom));
+      if(t) c.telephone = t.telephone || t.whatsapp;
+    }
+  });
+}
+async function refresh(){
+  try{ DATA = await api('getAll'); applyPhones(); render(); }
+  catch(e){ toast('⚠️ ' + e.message); }
+}
+
+// ── NAVIGATION & RÉGLAGES ─────────────────────────────────────────
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on'); $(b.dataset.p).classList.add('on');
+}));
+$('gear').addEventListener('click',()=>{
+  $('cfgUrl').value = CFG.url || ''; $('cfgSecret').value = CFG.secret || '';
+  $('panel').classList.toggle('open');
+});
+$('cfgSave').addEventListener('click', async ()=>{
+  CFG = { url: $('cfgUrl').value.trim(), secret: $('cfgSecret').value.trim() };
+  try{ localStorage.setItem('fkma_buche_cfg', JSON.stringify(CFG)); }catch(e){}
+  $('cfgMsg').textContent = 'Test en cours…';
+  try{
+    DATA = await api('getAll');
+    applyPhones();
+    $('cfgMsg').textContent = '✓ Connexion OK';
+    $('panel').classList.remove('open');
+    render();
+  }catch(e){ $('cfgMsg').textContent = '⚠️ ' + e.message; }
+});
+
+// ── LISTE DÉROULANTE DES MEMBRES ──────────────────────────────────
+// Liste fixe des membres + noms déjà saisis ; un nom absent peut être ajouté
+function allNames(){
+  return Array.from(new Set(NAMES.concat(DATA.commandes.map(c=>c.nom))))
+    .sort((a,b)=>a.localeCompare(b,'fr'));
+}
+function showNomList(){
+  const q = $('nom').value.trim();
+  const nq = norm(q);
+  const names = allNames();
+  const hits = names.filter(n => norm(n).includes(nq)).slice(0, 40);
+  let h = hits.map(n => '<div data-n="' + esc(n) + '">' + esc(n) + '</div>').join('');
+  if(q && !names.some(n => norm(n) === nq)){
+    h += '<div class="new" data-new="1">➕ Ajouter « ' + esc(q) + ' » (nom absent de la liste)</div>';
+  }
+  $('nomList').innerHTML = h || '<div style="color:var(--text3)">Aucun nom trouvé</div>';
+  $('nomList').classList.add('open');
+}
+$('nom').addEventListener('focus', showNomList);
+$('nom').addEventListener('input', ()=>{ showNomList(); checkExist(); });
+$('nom').addEventListener('blur', ()=>setTimeout(()=>$('nomList').classList.remove('open'), 200));
+$('nomList').addEventListener('mousedown', e=>{
+  const d = e.target.closest('div[data-n],div[data-new]'); if(!d) return;
+  e.preventDefault();
+  $('nom').value = d.dataset.n || $('nom').value.trim();
+  $('nomList').classList.remove('open');
+  checkExist();
+});
+
+// ── COMMANDE ──────────────────────────────────────────────────────
+function renderPrix(){
+  // Marge seule : le lieu de remise n'est pas demandé
+  const avecBuche = Q.chocolat + Q.vanille > 0;
+  $('lieu').disabled = !avecBuche;
+  $('lieuInfo').textContent = avecBuche ? '' : 'Marge seule : pas de lieu de remise.';
+  $('pxChoco').textContent = F(prixOf('chocolat'));
+  $('pxVanille').textContent = F(prixOf('vanille'));
+  $('pxMarge').textContent = F(prixOf('marge'));
+  $('nChocolat').textContent = Q.chocolat; $('nVanille').textContent = Q.vanille; $('nMarge').textContent = Q.marge;
+  $('totCmd').textContent = F(Q.chocolat*prixOf('chocolat') + Q.vanille*prixOf('vanille') + Q.marge*prixOf('marge'));
+}
+document.querySelectorAll('.qb').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k; Q[k]=Math.max(0,Math.min(30,Q[k]+Number(b.dataset.d))); renderPrix();
+}));
+// Téléphone du formulaire : repris quand le NOM change (commande existante, sinon onglet Téléphones, sinon vide)
+let telFor = null;
+function checkExist(){
+  const n0 = norm($('nom').value);
+  if(n0 !== telFor){
+    telFor = n0;
+    const o0 = DATA.commandes.find(c => norm(c.nom) === n0);
+    const tt = (DATA.telephones || []).find(x => norm(x.nom) === n0);
+    $('tel').value = (o0 && o0.telephone) || (tt ? (tt.telephone || tt.whatsapp || '') : '');
+    // Quantités : celles de la commande existante, sinon zéro (pas celles de la personne précédente)
+    Q = o0 ? { chocolat: num(o0.chocolat), vanille: num(o0.vanille), marge: num(o0.marge) } : { chocolat: 0, vanille: 0, marge: 0 };
+    $('lieu').value = o0 ? o0.lieu : '';
+    renderPrix();
+  }
+  const n = norm($('nom').value);
+  const o = DATA.commandes.find(c => norm(c.nom) === n);
+  $('formExist').textContent = o ? '⚠️ Déjà commandé (' + pieces(o) + ') : l\'enregistrement remplacera les quantités.' : '';
+  if(o){
+    Q = { chocolat: num(o.chocolat), vanille: num(o.vanille), marge: num(o.marge) };
+    $('lieu').value = o.lieu;
+    renderPrix();
+  }
+}
+$('btnCmd').addEventListener('click', async ()=>{
+  const nom = $('nom').value.trim();
+  if(!nom){ toast('⚠️ Nom manquant'); return; }
+  if(Q.chocolat+Q.vanille+Q.marge===0){ toast('⚠️ Ajoutez au moins 1 article'); return; }
+  if(Q.chocolat+Q.vanille>0 && !$('lieu').value){ toast('⚠️ Choisissez le lieu de remise'); return; }
+  $('btnCmd').disabled = true;
+  try{
+    const r = await api('addOrder', { nom, lieu:(Q.chocolat+Q.vanille>0 ? $('lieu').value : 'Aucun'), chocolat:Q.chocolat, vanille:Q.vanille, marge:Q.marge, telephone:$('tel').value });
+    toast('✓ Commande ' + r.action);
+    await refresh();
+    const c = DATA.commandes.find(x => norm(x.nom) === norm(nom));
+    $('afterCmd').innerHTML = c ? '<div class="card"><span class="lbl">Confirmation pour le membre</span><div class="receipt">'+esc(msgConfirm(c))+'</div><div class="acts">'+sendBox(msgConfirm(c), c.telephone)+'</div></div>' : '';
+    Q = { chocolat:0, vanille:0, marge:0 }; $('nom').value=''; $('tel').value=''; $('lieu').value=''; $('formExist').textContent='';
+    renderPrix();
+  }catch(e){ toast('⚠️ ' + e.message); }
+  $('btnCmd').disabled = false;
+});
+
+// ── VERSEMENT ─────────────────────────────────────────────────────
+// Statut du paiement : Payé (solde) / Partiel / Non payé
+let payMode = 'paye';
+function applyMode(){
+  document.querySelectorAll('#segMode button').forEach(b => b.classList.toggle('on', b.dataset.m === payMode));
+  const o = DATA.commandes.find(c => c.nom === $('payNom').value);
+  const montant = $('payMontant');
+  if(payMode === 'paye'){
+    montant.disabled = true;
+    montant.value = o ? (num(o.reste) || '') : '';
+    $('btnPay').textContent = 'Valider le versement (solde)';
+  } else if(payMode === 'partiel'){
+    montant.disabled = false;
+    if(o && num(montant.value) >= num(o.reste)) montant.value = '';
+    $('btnPay').textContent = 'Valider le versement partiel';
+  } else {
+    montant.disabled = true; montant.value = '';
+    $('btnPay').textContent = 'Non payé : aucun versement à enregistrer';
+  }
+}
+document.querySelectorAll('#segMode button').forEach(b => b.addEventListener('click', () => { payMode = b.dataset.m; applyMode(); }));
+$('payNom').addEventListener('change',()=>{
+  const o = DATA.commandes.find(c => c.nom === $('payNom').value);
+  if(!o){ $('payDue').style.display='none'; $('payMontant').value=''; return; }
+  $('payDue').style.display = 'flex';
+  $('payDueVal').textContent = F(o.reste);
+  applyMode();
+});
+$('payDate').value = todayISO();
+$('btnPay').addEventListener('click', async ()=>{
+  const nom = $('payNom').value, montant = parseInt($('payMontant').value,10) || 0, date = $('payDate').value || todayISO();
+  if(!nom){ toast('⚠️ Choisissez une personne'); return; }
+  if(payMode === 'nonpaye'){ toast('« Non payé » s\'affiche tout seul tant qu\'aucun versement n\'est enregistré'); return; }
+  if(montant<=0){ toast('⚠️ Montant invalide'); return; }
+  $('btnPay').disabled = true;
+  try{
+    const r = await api('addPayment', { nom, montant, date });
+    const c = DATA.commandes.find(x => x.nom === nom);
+    const txt = '🎄 *Reçu ' + r.recu + '* — FKMA 45\n' +
+      'Date : ' + date.split('-').reverse().join('/') + '\nNom : *' + nom + '*\n' +
+      'Total commande : ' + F(r.total) + '\nCe versement : *' + F(montant) + '*\n' +
+      (r.reste > 0 ? 'Reste à payer : *' + F(r.reste) + '*' : '✅ Commande *entièrement soldée*') +
+      (c ? '\n\nVotre reçu en ligne : ' + linkOf(c) : '') + '\n\nMerci !';
+    $('receiptBox').innerHTML = '<div class="receipt">'+esc(txt)+'</div><div class="acts">'+sendBox(txt, c ? c.telephone : '')+'</div>';
+    $('payMontant').value=''; $('payDue').style.display='none';
+    toast('✓ Versement enregistré — ' + r.recu);
+    await refresh();
+  }catch(e){ toast('⚠️ ' + e.message); }
+  $('btnPay').disabled = false;
+});
+
+// ── SUIVI ─────────────────────────────────────────────────────────
+$('filtre').addEventListener('input', renderSuivi);
+function renderSuivi(){
+  const q = norm($('filtre').value);
+  const list = DATA.commandes.filter(c => !q || norm(c.nom).includes(q))
+    .sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+  if(!list.length){ $('suiviList').innerHTML = '<div class="empty">Aucune commande</div>'; return; }
+  $('suiviList').innerHTML = list.map(c => {
+    const st = c.statut || 'Impayé';
+    const remis = c.remis === 'Oui';
+    return '<div class="card"><div class="top"><div><div class="pn">'+esc(c.nom)+'</div>'+
+      '<div class="ps">'+esc(pieces(c))+(c.lieu === 'Aucun' ? '' : ' · 📍 '+esc(c.lieu))+'</div>'+
+      '<div class="ps">Total '+F(c.total)+' · payé '+F(c.paye)+' · reste '+F(c.reste)+'</div></div>'+
+      '<span class="st st-'+({'Non payé':'np','Impayé':'np','Annulée':'np','Partiel':'pt','Payé':'ok','Soldé':'ok'}[st]||'np')+'">'+esc(st)+'</span></div>'+
+      '<div class="acts">'+
+        '<button class="btn-s '+(remis?'btn-ok':'')+'" data-act="remis" data-nom="'+esc(c.nom)+'" data-v="'+(remis?'0':'1')+'">'+(remis?'✓ Remise faite':'Marquer remise')+'</button>'+
+        (st==='Annulée' ? '' : ' <button class="btn-s" data-act="annuler" data-nom="'+esc(c.nom)+'">✖ Annuler la commande</button>')+
+        '</div>'+
+        '<details style="margin-top:8px;"><summary class="ps" style="cursor:pointer;">💬 Message de confirmation à copier</summary><div class="receipt">'+esc(msgConfirm(c))+'</div><div class="acts">'+sendBox(msgConfirm(c), c.telephone)+'</div></details>'+
+        (num(c.reste)>0 ? '<details style="margin-top:6px;"><summary class="ps" style="cursor:pointer;">⏳ Message de rappel à copier</summary><div class="receipt">'+esc(msgRappel(c))+'</div><div class="acts">'+sendBox(msgRappel(c), c.telephone)+'</div></details>' : '') +
+      '</div>';
+  }).join('');
+}
+$('suiviList').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  if(b.dataset.act === 'remis'){
+    try{ await api('setRemis', { nom: b.dataset.nom, remis: b.dataset.v === '1' }); await refresh(); }
+    catch(err){ toast('⚠️ ' + err.message); }
+  }
+  if(b.dataset.act === 'annuler'){
+    if(!confirm('Annuler la commande de ' + b.dataset.nom + ' ? Elle sortira des totaux (la trace reste dans la feuille).')) return;
+    try{ await api('annuler', { nom: b.dataset.nom }); toast('Commande annulée'); await refresh(); }
+    catch(err){ toast('⚠️ ' + err.message); }
+  }
+});
+
+// ── RENDU ─────────────────────────────────────────────────────────
+// Résumé de préparation par lieu (Nivo / CELAF), copiable pour WhatsApp
+let prepLieu = 'Nivo';
+function renderPrep(){
+  const lieux = DATA.lieux.length ? DATA.lieux : [{nom:'Nivo',date:''},{nom:'CELAF',date:''}];
+  if(!lieux.some(l => l.nom === prepLieu)) prepLieu = lieux[0].nom;
+  $('segLieu').innerHTML = lieux.map(l => '<button data-l="'+esc(l.nom)+'" class="'+(l.nom===prepLieu?'on':'')+'">📍 '+esc(l.nom)+(l.date?' · '+esc(l.date):'')+'</button>').join('');
+  const date = (lieux.find(l => l.nom === prepLieu) || {}).date || '';
+  const cmds = DATA.commandes
+    .filter(c => c.statut !== 'Annulée' && c.lieu === prepLieu && (num(c.chocolat)+num(c.vanille)+num(c.marge)) > 0)
+    .sort((a,b) => a.nom.localeCompare(b.nom,'fr'));
+  const ch = cmds.reduce((s,c) => s + num(c.chocolat), 0);
+  const va = cmds.reduce((s,c) => s + num(c.vanille), 0);
+  const ma = cmds.reduce((s,c) => s + num(c.marge), 0);
+  const lignes = cmds.map(c => '• ' + c.nom + ' — ' +
+      [num(c.chocolat) ? num(c.chocolat)+' chocolat' : '', num(c.vanille) ? num(c.vanille)+' vanille' : '', num(c.marge) ? 'marge '+num(c.marge) : '']
+        .filter(Boolean).join(', ') + (c.remis === 'Oui' ? ' ✅' : '')).join('\n');
+  const txt = '🎄 Bûches de Noël — ' + prepLieu + (date ? ' le ' + date : '') + '\n' +
+    'À préparer : ' + ch + ' chocolat, ' + va + ' vanille' + (ma ? '\nMarges seules (sans bûche) : ' + ma : '') +
+    '\n\nListe :\n' + (lignes || '(aucune commande)');
+  $('prepBody').innerHTML =
+    '<div class="tot"><span>Bûches chocolat</span><b>'+ch+'</b></div>'+
+    '<div class="tot" style="margin-top:6px;"><span>Bûches vanille</span><b>'+va+'</b></div>'+
+    (ma ? '<div class="ps" style="margin-top:6px;">Marges seules (sans bûche) : '+ma+'</div>' : '') +
+    '<div class="receipt">'+esc(txt)+'</div><div class="acts">'+sendBox(txt, '')+'</div>';
+}
+$('segLieu').addEventListener('click', e => {
+  const b = e.target.closest('button[data-l]'); if(!b) return;
+  prepLieu = b.dataset.l; renderPrep();
+});
+
+// Derniers versements, avec annulation (erreur de saisie)
+function renderRecentPay(){
+  const list = (DATA.versements || []).filter(v => num(v.montant) > 0).slice(-15).reverse();
+  $('recentPay').innerHTML = list.length
+    ? list.map(v => '<div class="top" style="padding:8px 0;border-bottom:.5px solid var(--border);"><div><div class="pn" style="font-size:13px;">'+esc(v.recu)+' · '+esc(v.nom)+'</div><div class="ps">'+esc(v.date)+' · '+F(v.montant)+'</div></div><button class="btn-s" data-cancel="'+esc(v.recu)+'">✖ Annuler</button></div>').join('')
+    : '<div class="ps">Aucun versement</div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-cancel]'); if(!b) return;
+  const recu = b.dataset.cancel;
+  if(!confirm('Annuler le reçu ' + recu + ' ? Le montant passe à zéro (le numéro reste le même).')) return;
+  try{ await api('annulerVersement', { recu }); toast('Reçu ' + recu + ' annulé'); await refresh(); }
+  catch(err){ toast('⚠️ ' + err.message); }
+});
+// Bilan financier : encaissé, reste, coût des bûches, bénéfice (commandes actives)
+function renderBilan(){
+  const cmds = DATA.commandes.filter(c => c.statut !== 'Annulée');
+  const revient = k => {
+    const motif = {chocolat:'choco', vanille:'vanil', marge:'marge'}[k];
+    const p = DATA.produits.find(x => norm(x.nom).includes(motif));
+    return p ? num(p.revient) : 0;
+  };
+  let du = 0, encaisse = 0, cout = 0, nbPaye = 0, nbPartiel = 0, nbNon = 0;
+  cmds.forEach(c => {
+    du += num(c.total);
+    encaisse += num(c.paye);
+    cout += num(c.chocolat) * revient('chocolat') + num(c.vanille) * revient('vanille');
+    if(c.statut === 'Payé') nbPaye++; else if(c.statut === 'Partiel') nbPartiel++; else nbNon++;
+  });
+  const reste = Math.max(0, du - encaisse);
+  // Liste encaissée par personne (ordre alphabétique)
+  const lignesPers = cmds.slice().sort((a,b) => a.nom.localeCompare(b.nom,'fr'))
+    .map(c => '• ' + c.nom + ' : ' + F(c.paye) + ' (' + c.statut + (num(c.reste) > 0 ? ', reste ' + F(c.reste) : '') + ')')
+    .join('\n');
+  const benefPrevu = du - cout;
+  const benefReel = encaisse - cout;
+  const txt = '💰 Bilan bûches de Noël FKMA 45\n' +
+    'Commandes actives : ' + cmds.length + ' (payées ' + nbPaye + ', partielles ' + nbPartiel + ', non payées ' + nbNon + ')\n' +
+    'Total à encaisser : ' + F(du) + '\n' +
+    'Encaissé : ' + F(encaisse) + '\n' +
+    'Reste à encaisser : ' + F(reste) + '\n' +
+    'Coût des bûches : ' + F(cout) + '\n' +
+    'Bénéfice prévu : ' + F(benefPrevu) + '\n' +
+    'Bénéfice réalisé (encaissé − coût) : ' + F(benefReel) +
+    '\n\nEncaissé par personne :\n' + (lignesPers || '(aucune commande)');
+  $('bilanBody').innerHTML =
+    '<div class="tot"><span>Total à encaisser</span><b>'+F(du)+'</b></div>'+
+    '<div class="tot" style="margin-top:6px;"><span>Encaissé</span><b>'+F(encaisse)+'</b></div>'+
+    '<div class="due" style="margin-top:6px;"><span>Reste à encaisser</span><b>'+F(reste)+'</b></div>'+
+    '<div class="line" style="display:flex;justify-content:space-between;padding:8px 0;"><span>Coût des bûches</span><b>'+F(cout)+'</b></div>'+
+    '<div class="line" style="display:flex;justify-content:space-between;padding:8px 0;"><span>Bénéfice prévu</span><b>'+F(benefPrevu)+'</b></div>'+
+    '<div class="line" style="display:flex;justify-content:space-between;padding:8px 0;"><span>Bénéfice réalisé</span><b>'+F(benefReel)+'</b></div>'+
+    '<div class="receipt">'+esc(txt)+'</div><div class="acts">'+sendBox(txt, '')+'</div>';
+}
+function render(){
+  renderRecentPay();
+  renderPrep();
+  renderBilan();
+  // Personnes à payer : celles avec reste > 0 en premier
+  const sorted = [...DATA.commandes].sort((a,b)=>(num(b.reste)>0)-(num(a.reste)>0) || a.nom.localeCompare(b.nom,'fr'));
+  const cur = $('payNom').value;
+  $('payNom').innerHTML = '<option value="">— choisir —</option>' + sorted.map(c =>
+    '<option value="'+esc(c.nom)+'">'+esc(c.nom)+(num(c.reste)>0?' (reste '+F(c.reste)+')':' (soldé)')+'</option>').join('');
+  if(cur) $('payNom').value = cur;
+  $('lieu').innerHTML = '<option value="">— choisir le lieu —</option>' + (DATA.lieux.length ? DATA.lieux : [{nom:'Nivo',date:''},{nom:'CELAF',date:''}])
+    .map(l => '<option value="'+esc(l.nom)+'">📍 '+esc(l.nom)+(l.date?' · '+esc(l.date):'')+'</option>').join('');
+  renderPrix();
+  checkExist();
+  renderSuivi();
+}
+
+// ── DÉMARRAGE ─────────────────────────────────────────────────────
+$('payDate').value = todayISO();
+renderPrix();
+$('gatePwd').addEventListener('keydown', e => { if(e.key === 'Enter') $('gateBtn').click(); });
+$('gateBtn').addEventListener('click', async ()=>{
+  const pwd = $('gatePwd').value.trim();
+  if(!pwd){ $('gateMsg').textContent = 'Tapez le mot de passe.'; return; }
+  CFG.secret = pwd;
+  $('gateMsg').textContent = 'Connexion…';
+  try{ DATA = await api('getAll'); }
+  catch(e){ CFG.secret = ''; $('gateMsg').textContent = '⚠️ ' + e.message + ' — vérifiez le mot de passe.'; return; }
+  try{ localStorage.setItem('fkma_buche_cfg', JSON.stringify(CFG)); }catch(e){}
+  applyPhones(); $('gate').style.display = 'none'; render(); toast('✓ Connexion OK');
+});
+if(CFG.url && CFG.secret){ refresh(); }
+else { $('gate').style.display = 'block'; toast('Tapez le mot de passe pour commencer'); }
+</script>
+</body>
+</html>
