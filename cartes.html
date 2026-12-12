@@ -227,8 +227,15 @@
     return rep.json();
   }
 
+  // Le QR imprimé contient « FKMA-ANJ-0028 » ; la liste utilise « 28 ». On garde le numéro seul.
+  function numeroCarte(texte) {
+    const t = String(texte || '').trim();
+    const m = t.match(/(\d+)\s*$/);
+    return m ? String(parseInt(m[1], 10)) : t;
+  }
+
   async function chercher(numero, scan) {
-    numero = String(numero || '').trim();
+    numero = numeroCarte(numero);
     if (!numero) return;
     cacherMessage();
     try {
