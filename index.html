@@ -54,8 +54,10 @@
   button.secondaire { background: transparent; color: var(--bouton); border: 1px solid var(--bouton); }
   button:disabled { opacity: .5; cursor: default; }
   .rangee { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  #zone-camera { width: 100%; border-radius: 10px; overflow: hidden; }
-  #zone-camera:empty { display: none; }
+  #zone-camera { width: 100%; border-radius: 10px; overflow: hidden; background: #000; min-height: 280px; position: relative; z-index: 1; }
+  #zone-camera:empty { display: none; min-height: 0; }
+  #zone-camera video { width: 100% !important; height: auto !important; display: block; }
+  #zone-camera img { display: none !important; }
   .etat { border-radius: 14px; padding: 16px; font-size: 1.05rem; display: none; }
   .etat.visible { display: block; }
   .etat.ok { background: var(--ok-fond); color: var(--ok); }
@@ -329,6 +331,7 @@
     $('btn-scanner').disabled = true;
     $('btn-arreter').classList.remove('cache');
     scanner = new Html5Qrcode('zone-camera');
+    $('zone-scan').scrollIntoView({ behavior: 'smooth', block: 'start' });
     try {
       await scanner.start(
         { facingMode: 'environment' },
@@ -341,7 +344,7 @@
         () => { /* images non lues : on ignore */ }
       );
     } catch (e) {
-      afficherMessage('ko', 'Caméra indisponible. Vérifie l\'autorisation et l\'adresse en https.');
+      afficherMessage('ko', 'Caméra indisponible. Vérifie l\'autorisation de la caméra dans le navigateur. Détail : ' + (e && (e.message || e.name || e)));
       await arreter();
     }
   }
