@@ -74,6 +74,7 @@ input:focus,select:focus{border-color:var(--green2);background:#fff;}
   <nav>
     <button class="on" data-p="p-cmd">🛒 Commande</button>
     <button data-p="p-pay">💳 Versement</button>
+    <button data-p="p-don">🎁 Don</button>
     <button data-p="p-suivi">📋 Suivi</button>
     <button data-p="p-prep">📦 Préparation</button>
     <button data-p="p-bilan">💰 Bilan</button>
@@ -147,6 +148,26 @@ input:focus,select:focus{border-color:var(--green2);background:#fff;}
   </div>
 </section>
 
+<!-- DONS (hors commandes : onglet « Dons » de la feuille, reçu DN-####) -->
+<section class="page" id="p-don">
+  <div class="card">
+    <span class="lbl">Donateur</span>
+    <input type="text" id="donNom" list="donNames" placeholder="Touchez ou tapez un nom…" autocomplete="off">
+    <datalist id="donNames"></datalist>
+    <span class="lbl">Montant du don (F)</span>
+    <input type="number" id="donMontant" min="0" step="500" placeholder="ex: 10000">
+    <span class="lbl">Date</span>
+    <input type="date" id="donDate">
+    <button class="btn" id="btnDon">Enregistrer le don</button>
+    <div id="donReceipt"></div>
+  </div>
+  <div class="card">
+    <div class="tot"><span>Total des dons</span><b id="donTotal">0 F</b></div>
+    <span class="lbl">Dons enregistrés</span>
+    <div id="donList"></div>
+  </div>
+</section>
+
 <!-- SUIVI -->
 <section class="page" id="p-suivi">
   <div class="card" style="padding:10px 14px;">
@@ -184,7 +205,7 @@ let CFG = {};
 try { CFG = JSON.parse(localStorage.getItem('fkma_buche_cfg') || '{}'); } catch(e) {}
 // On n'accepte que l'adresse du script Google (une valeur enregistrée par erreur est remplacée)
 if(!/^https:\/\/script\.google\.com\//.test(CFG.url || '')) CFG.url = URL_PAR_DEFAUT;
-let DATA = { produits: [], lieux: [], commandes: [], versements: [] };
+let DATA = { produits: [], lieux: [], commandes: [], versements: [], dons: [] };
 let Q = { chocolat: 0, vanille: 0, marge: 0 };
 const OUT = {}; let outN = 0;
 
@@ -519,6 +540,12 @@ function renderBilan(){
     cout += num(c.chocolat) * revient('chocolat') + num(c.vanille) * revient('vanille');
     if(c.statut === 'Payé') nbPaye++; else if(c.statut === 'Partiel') nbPartiel++; else nbNon++;
   });
+  // Dons (hors commandes) : encaissés, sans coût de bûche, comme les marges seules
+  const dons = (DATA.dons || []).filter(d => num(d.montant) > 0);
+  const donsTotal = dons.reduce((s, d) => s + num(d.montant), 0);
+  du += donsTotal;
+  encaisse += donsTotal;
+  const donsLignes = dons.map(d => '• Don ' + d.recu + ' — ' + d.nom + ' : ' + F(d.montant)).join('\n');
   const reste = Math.max(0, du - encaisse);
   // Liste encaissée par personne (ordre alphabétique)
   const lignesPers = cmds.slice().sort((a,b) => a.nom.localeCompare(b.nom,'fr'))
@@ -529,15 +556,17 @@ function renderBilan(){
   const txt = '💰 Bilan bûches de Noël FKMA 45\n' +
     'Commandes actives : ' + cmds.length + ' (payées ' + nbPaye + ', partielles ' + nbPartiel + ', non payées ' + nbNon + ')\n' +
     'Total à encaisser : ' + F(du) + '\n' +
+    'dont dons (hors commandes) : ' + F(donsTotal) + '\n' +
     'Encaissé : ' + F(encaisse) + '\n' +
     'Reste à encaisser : ' + F(reste) + '\n' +
     'Coût des bûches : ' + F(cout) + '\n' +
     'Bénéfice prévu : ' + F(benefPrevu) + '\n' +
     'Bénéfice réalisé (encaissé − coût) : ' + F(benefReel) +
-    '\n\nEncaissé par personne :\n' + (lignesPers || '(aucune commande)');
+    '\n\nEncaissé par personne :\n' + (lignesPers || '(aucune commande)') + (donsLignes ? '\n\nDons :\n' + donsLignes : '');
   $('bilanBody').innerHTML =
     '<div class="tot"><span>Total à encaisser</span><b>'+F(du)+'</b></div>'+
     '<div class="tot" style="margin-top:6px;"><span>Encaissé</span><b>'+F(encaisse)+'</b></div>'+
+    '<div class="ps" style="margin-top:6px;">dont dons (hors commandes) : '+F(donsTotal)+'</div>'+
     '<div class="due" style="margin-top:6px;"><span>Reste à encaisser</span><b>'+F(reste)+'</b></div>'+
     '<div class="line" style="display:flex;justify-content:space-between;padding:8px 0;"><span>Coût des bûches</span><b>'+F(cout)+'</b></div>'+
     '<div class="line" style="display:flex;justify-content:space-between;padding:8px 0;"><span>Bénéfice prévu</span><b>'+F(benefPrevu)+'</b></div>'+
@@ -545,6 +574,7 @@ function renderBilan(){
     '<div class="receipt">'+esc(txt)+'</div><div class="acts">'+sendBox(txt, '')+'</div>';
 }
 function render(){
+  renderDon();
   renderRecentPay();
   renderPrep();
   renderBilan();
@@ -560,6 +590,72 @@ function render(){
   checkExist();
   renderSuivi();
 }
+
+// ── DONS ──────────────────────────────────────────────────────────
+// Dons (hors commandes) : enregistrés dans l'onglet « Dons » de la feuille
+function dateFr(s){ const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(s || ''); }
+function donPhone(d){
+  if(d.telephone) return d.telephone;
+  const t = (DATA.telephones || []).find(x => norm(x.nom) === norm(d.nom));
+  return t ? (t.telephone || t.whatsapp || '') : '';
+}
+function msgDon(d){
+  return '🎄 *Reçu ' + d.recu + '* — FKMA 45\n' +
+    'Date : ' + dateFr(d.date) + '\nNom : *' + d.nom + '*\n' +
+    'Don : *' + F(d.montant) + '*\n\nMerci beaucoup pour votre don ! 🙏';
+}
+function renderDonNames(){
+  $('donNames').innerHTML = allNames().map(n => '<option value="' + esc(n) + '"></option>').join('');
+}
+function renderDon(){
+  renderDonNames();
+  const list = (DATA.dons || []).filter(d => num(d.montant) > 0);
+  const total = list.reduce((s, d) => s + num(d.montant), 0);
+  $('donTotal').textContent = F(total) + ' · ' + list.length + ' don' + (list.length > 1 ? 's' : '');
+  $('donList').innerHTML = list.length ? list.slice().reverse().map(d => {
+    const envoye = d.envoye === 'Oui';
+    return '<div class="card" style="margin-bottom:8px;">' +
+      '<div class="top"><div><div class="pn">' + esc(d.nom) + '</div>' +
+      '<div class="ps">' + esc(d.recu) + ' · ' + esc(dateFr(d.date)) + ' · <b>' + F(d.montant) + '</b></div></div>' +
+      '<button class="btn-s ' + (envoye ? 'btn-ok' : '') + '" data-don="envoye" data-recu="' + esc(d.recu) + '" data-v="' + (envoye ? '0' : '1') + '">' +
+      (envoye ? '✓ Reçu envoyé' : 'Marquer reçu envoyé') + '</button></div>' +
+      '<details style="margin-top:8px;"><summary class="ps" style="cursor:pointer;">💬 Reçu à copier</summary>' +
+      '<div class="receipt">' + esc(msgDon(d)) + '</div><div class="acts">' + sendBox(msgDon(d), donPhone(d)) + '</div></details>' +
+      '<div class="acts"><button class="btn-s" data-don="annuler" data-recu="' + esc(d.recu) + '">✖ Annuler ce don</button></div>' +
+      '</div>';
+  }).join('') : '<div class="empty">Aucun don</div>';
+}
+$('donDate').value = todayISO();
+$('btnDon').addEventListener('click', async ()=>{
+  const nom = $('donNom').value.trim(), montant = parseInt($('donMontant').value, 10) || 0, date = $('donDate').value || todayISO();
+  if(!nom){ toast('⚠️ Nom du donateur manquant'); return; }
+  if(montant<=0){ toast('⚠️ Montant invalide'); return; }
+  $('btnDon').disabled = true;
+  try{
+    const r = await api('addDon', { nom, montant, date });
+    const d = { recu: r.recu, nom, montant, date };
+    d.telephone = donPhone(d);
+    $('donReceipt').innerHTML = '<div class="receipt">'+esc(msgDon(d))+'</div><div class="acts">'+sendBox(msgDon(d), d.telephone)+'</div>';
+    $('donNom').value=''; $('donMontant').value='';
+    toast('✓ Don enregistré — ' + r.recu);
+    await refresh();
+  }catch(e){ toast('⚠️ ' + e.message); }
+  $('btnDon').disabled = false;
+});
+$('donList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-don]'); if(!b) return;
+  try{
+    if(b.dataset.don === 'envoye'){
+      await api('setDonEnvoye', { recu: b.dataset.recu, envoye: b.dataset.v === '1' });
+    }
+    if(b.dataset.don === 'annuler'){
+      if(!confirm('Annuler le don ' + b.dataset.recu + ' ? Le montant passe à zéro (le numéro reste le même).')) return;
+      await api('annulerDon', { recu: b.dataset.recu });
+      toast('Don annulé');
+    }
+    await refresh();
+  }catch(err){ toast('⚠️ ' + err.message); }
+});
 
 // ── DÉMARRAGE ─────────────────────────────────────────────────────
 $('payDate').value = todayISO();
