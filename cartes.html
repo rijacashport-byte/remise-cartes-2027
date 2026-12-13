@@ -131,6 +131,24 @@
     <div style="margin-top:12px">
       <button id="btn-remettre" disabled>Marquer comme remise</button>
     </div>
+    <div style="margin-top:14px">
+      <label for="motif">Carte non remise : pourquoi ?</label>
+      <div class="rangee">
+        <select id="motif" style="font-size:1rem;padding:10px;border-radius:10px;border:1px solid #c9c6bd;background:var(--carte);color:var(--texte);">
+          <option>Absent</option>
+          <option>Pas de réponse</option>
+          <option>À reprendre</option>
+          <option>Autre</option>
+        </select>
+        <button id="btn-absent" class="secondaire" disabled>Marquer non remise</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cartes non remises (pour la 2e édition) -->
+  <section class="carte" id="zone-reprendre">
+    <button id="btn-reprendre" class="secondaire">Voir les cartes non remises (2e édition)</button>
+    <div id="liste-reprendre" class="resultats"></div>
   </section>
 
   <section class="carte etat" id="etat-message"></section>
@@ -211,6 +229,7 @@
       st.append(t);
       btn.disabled = false;
     }
+    $('btn-absent').disabled = !!m.remise;
   }
 
   let sessionCount = 0;
@@ -358,7 +377,7 @@
         const l = lireListe();
         if (l && l.cartes) {
           const c = l.cartes.find(x => x.carte === String(r.carte));
-          if (c) c.remise = true;
+          if (c) { c.remise = true; c.statut = 'oui'; }
           ecrireListe(l);
           majAffichageListe();
         }
@@ -427,6 +446,59 @@
   $('btn-chercher').addEventListener('click', () => chercher($('saisie').value, 'KO'));
   $('saisie').addEventListener('keydown', e => { if (e.key === 'Enter') chercher($('saisie').value, 'KO'); });
   $('btn-nom').addEventListener('click', chercherNom);
+
+  $('btn-absent').addEventListener('click', async () => {
+    if (!membre) return;
+    const btn = $('btn-absent');
+    btn.disabled = true;
+    try {
+      const r = await appeler({ action: 'absent', carte: membre.carte, par: reglages.par, note: $('motif').value });
+      if (r.ok) {
+        const l = lireListe();
+        if (l && l.cartes) {
+          const c = l.cartes.find(x => x.carte === String(r.carte));
+          if (c) { c.statut = 'non'; c.remise = false; }
+          ecrireListe(l);
+          majAffichageListe();
+        }
+        $('etat-membre').className = 'carte etat';
+        afficherMessage('attn', r.nom + ' ' + r.prenoms + ' : carte ' + r.carte + ' notée non remise (' + $('motif').value + ').');
+        membre = null;
+      } else if (r.erreur === 'deja') {
+        afficherMessage('ko', 'Cette carte est déjà remise. Rien n\'a été changé.');
+        btn.disabled = true;
+      } else {
+        afficherMessage('ko', 'Erreur : ' + (r.erreur || 'inconnue'));
+        btn.disabled = false;
+      }
+    } catch (e) {
+      afficherMessage('ko', 'Pas de connexion : rien n\'a été enregistré. Réessaie.');
+      btn.disabled = false;
+    }
+  });
+
+  $('btn-reprendre').addEventListener('click', () => {
+    const zone = $('liste-reprendre');
+    zone.innerHTML = '';
+    const l = lireListe();
+    if (!l || !l.cartes) {
+      zone.textContent = 'Télécharge d\'abord la liste (Actualiser liste).';
+      zone.className = 'resultats petit';
+      return;
+    }
+    const a = l.cartes.filter(c => c.statut === 'non');
+    const sansReponse = l.cartes.filter(c => c.statut !== 'oui' && c.statut !== 'non').length;
+    const titre = document.createElement('div');
+    titre.className = 'petit';
+    titre.textContent = a.length + ' carte(s) non remise(s), ' + sansReponse + ' pas encore traitée(s).';
+    zone.className = 'resultats';
+    zone.append(titre);
+    a.forEach(c => {
+      const d = document.createElement('div');
+      d.textContent = c.carte + ' — ' + c.nom + ' ' + c.prenoms;
+      zone.append(d);
+    });
+  });
   majAffichageListe();
   if (reglages.url && reglages.jeton) actualiserListe();
   $('btn-actualiser').addEventListener('click', async () => {
