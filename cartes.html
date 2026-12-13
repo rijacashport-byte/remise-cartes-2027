@@ -151,6 +151,26 @@
     <div id="liste-reprendre" class="resultats"></div>
   </section>
 
+  <!-- Personne absente de la liste -->
+  <section class="carte" id="zone-nouvelle">
+    <button id="btn-ouvrir-nouvelle" class="secondaire">Ajouter une personne absente de la liste</button>
+    <div id="form-nouvelle" class="cache" style="margin-top:12px">
+      <label for="n-nom">Nom</label>
+      <input id="n-nom" type="text" autocomplete="off">
+      <label for="n-prenoms" style="margin-top:10px">Prénoms</label>
+      <input id="n-prenoms" type="text" autocomplete="off">
+      <label for="n-carte" style="margin-top:10px">N° de carte (laisser vide si pas encore attribué)</label>
+      <input id="n-carte" type="text" inputmode="numeric" autocomplete="off">
+      <label for="n-motif" style="margin-top:10px">Motif</label>
+      <select id="n-motif" style="width:100%;font-size:1rem;padding:10px;border-radius:10px;border:1px solid #c9c6bd;background:var(--carte);color:var(--texte);">
+        <option>Nouvelle personne</option>
+        <option>Absent lors de la distribution</option>
+        <option>Autre</option>
+      </select>
+      <div style="margin-top:12px"><button id="btn-enregistrer-nouvelle">Enregistrer la personne</button></div>
+    </div>
+  </section>
+
   <section class="carte etat" id="etat-message"></section>
 
   <p class="compteur petit" id="compteur"></p>
@@ -473,6 +493,44 @@
       }
     } catch (e) {
       afficherMessage('ko', 'Pas de connexion : rien n\'a été enregistré. Réessaie.');
+      btn.disabled = false;
+    }
+  });
+
+  $('btn-ouvrir-nouvelle').addEventListener('click', () => {
+    $('form-nouvelle').classList.toggle('cache');
+  });
+
+  $('btn-enregistrer-nouvelle').addEventListener('click', async () => {
+    const nom = $('n-nom').value.trim();
+    const prenoms = $('n-prenoms').value.trim();
+    const carte = $('n-carte').value.trim();
+    if (!nom) { afficherMessage('attn', 'Indique au moins le nom.'); return; }
+    if (!reglages.url || !reglages.jeton) { afficherMessage('attn', 'Enregistre d\'abord l\'adresse et le jeton.'); return; }
+    const btn = $('btn-enregistrer-nouvelle');
+    btn.disabled = true;
+    try {
+      const r = await appeler({ action: 'nouvelle', nom: nom, prenoms: prenoms, carte: carte, par: reglages.par, note: $('n-motif').value });
+      if (r.ok) {
+        const l = lireListe();
+        if (l && l.cartes) {
+          l.cartes.push({ carte: r.carte, nom: r.nom, prenoms: r.prenoms, remise: false, statut: 'non' });
+          ecrireListe(l);
+          majAffichageListe();
+        }
+        afficherMessage('ok', r.nom + ' ' + r.prenoms + ' ajouté(e) avec la carte ' + r.carte + ' (non remise, pour la 2e édition).');
+        $('n-nom').value = ''; $('n-prenoms').value = ''; $('n-carte').value = '';
+        $('form-nouvelle').classList.add('cache');
+      } else if (r.erreur === 'existe') {
+        afficherMessage('ko', 'Le n° ' + carte + ' existe déjà dans la liste. Cherche la personne au lieu de l\'ajouter.');
+      } else if (r.erreur === 'nom') {
+        afficherMessage('attn', 'Indique au moins le nom.');
+      } else {
+        afficherMessage('ko', 'Erreur : ' + (r.erreur || 'inconnue'));
+      }
+    } catch (e) {
+      afficherMessage('ko', 'Pas de connexion : la personne n\'a pas été ajoutée. Réessaie.');
+    } finally {
       btn.disabled = false;
     }
   });
